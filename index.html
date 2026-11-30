@@ -14243,12 +14243,13 @@ function cnjRender(){
   const liqF = v.liq / 100;
   const P = v.precioars;                       // $/tn
   const com = v.com/100, gas = v.sel/100, iva = v.iva/100;
-  // 24/11/2026 (Ezequiel): comisión y gastos sobre el BRUTO; Ganancias,
-  // Ret. IVA (percepción) e IIBB sobre el NETO.
+  // 24/11/2026 (Ezequiel): comisión y gastos sobre el BRUTO.
+  // 30/11/2026 (Ezequiel): Ret. IVA, Ganancias e IIBB TAMBIÉN sobre el BRUTO (antes, neto).
   const netoF = 1 - com - gas;
+  const retF = (v.riva + v.rgan + v.ib) / 100;
   // Lo que cobra el cliente por cada tn:
-  // neto × (1 + IVA) − (Ret.IVA + Ganancias + IIBB) × neto
-  const porTn = P * liqF * netoF * ((1 + iva) - (v.riva + v.rgan + v.ib) / 100);
+  // neto × (1 + IVA) − (Ret.IVA + Ganancias + IIBB) × bruto
+  const porTn = P * liqF * (netoF * (1 + iva) - retF);
   const deudaARS = v.deuda * v.tcv;
   const tn = porTn > 0 ? deudaARS / porTn : 0;
 
@@ -14260,9 +14261,9 @@ function cnjRender(){
     ["Neto", bruto*(1-com-gas), "", true],
     ["IVA grano", bruto*(1-com-gas)*iva, cnjFmt(v.iva,2)+"%"],
     ["Neto + IVA", bruto*(1-com-gas)*(1+iva), "", true],
-    ["Retención IVA (s/ neto)", -bruto*netoF*v.riva/100, cnjFmt(v.riva,2)+"%"],
-    ["Retención IIBB (s/ neto)", -bruto*netoF*v.ib/100, cnjFmt(v.ib,2)+"%"],
-    ["Ganancias (s/ neto)", -bruto*netoF*v.rgan/100, cnjFmt(v.rgan,2)+"%"],
+    ["Retención IVA (s/ bruto)", -bruto*v.riva/100, cnjFmt(v.riva,2)+"%"],
+    ["Retención IIBB (s/ bruto)", -bruto*v.ib/100, cnjFmt(v.ib,2)+"%"],
+    ["Ganancias (s/ bruto)", -bruto*v.rgan/100, cnjFmt(v.rgan,2)+"%"],
     ["TOTAL LIQUIDACIÓN", tn*porTn, "", true],
   ];
   document.getElementById("cnj-liq-body").innerHTML = fil.map(([l, m, p, b], i) =>
