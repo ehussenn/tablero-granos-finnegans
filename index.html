@@ -11301,6 +11301,13 @@ document.addEventListener('click', (e) => {
   // 30/11/2026 (solo esta pagina; desde manana lo trae data/coberturas.json): soja ABR27 cerrada a 13,65
   COB.forEach(c => { if(c.manual && c.id_manual === "M10"){ c.px_salida_usd = 13.65; delete c.abierta;
     c.nota = "call soja CME abril 27, strike 478 - 3.000 tn, prima comprada a 7,40 y vendida a 13,65: ganancia USD 18.750 (30/11/2026)"; } });
+  // 30/11/2026: el contrato 1419 (wash out trigo Argentrading) ya no esta en Finnegans; va a mano
+  if(!COB.some(c => c.contrato === "1419" || c.id_manual === "M0"))
+    COB.unshift({tipo: "compra", contrato: "sin contrato", nombre: "", id_manual: "M0", manual: true,
+      doc: "wash out trigo Argentrading (era el contrato de venta 1419)", organizacion: "WASH OUT",
+      producto: "Grano Trigo Pan", campana: "26-27", fecha: "", tn: 2000, tn_fijada: 2000,
+      px_entrada: 241, px_entrada_usd: 241, px_salida_usd: 250, com_usd: 0, moneda: "DOLARES",
+      nota: "wash out trigo - 2.000 tn vendidas a 250 USD/tn y recompradas a 241: ganancia USD 18.000"});
   const man = (() => { try { return JSON.parse(localStorage.getItem(LS) || "{}"); } catch(e){ return {}; } })();
   const guardar = () => { try { localStorage.setItem(LS, JSON.stringify(man)); } catch(e){} };
 
