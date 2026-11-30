@@ -2628,9 +2628,9 @@ window.apiFetch = function(path, opts){
         </table></div>
         <div style="margin-top:10px;font-size:11.5px;color:var(--muted)">
           💡 <b>Precio de venta</b>: lo cargás vos con un click en la celda (violeta = cargado a mano).
-          <b>Precio de recompra</b>: el precio al que se recompró (en USD/tn).
-          <b>Total venta</b> = tn × precio venta · <b>Total recompra</b> = tn × precio recompra ·
-          <b>Resultado</b> = (venta − recompra) × tn.
+          <b>Precio de compra</b>: el precio al que se compró (en USD/tn).
+          <b>Total compra</b> = tn × precio compra · <b>Total venta</b> = tn × precio venta ·
+          <b>Resultado</b> = (venta − compra) × tn.
           Para agregar o sacar operaciones se edita <code>data/coberturas.json</code>.
         </div>
       </div>
@@ -11297,7 +11297,10 @@ document.addEventListener('click', (e) => {
   const COB = PAYLOAD.coberturas || [];
   // v2 (04/11/2026): entrada = compramos, salida = vendimos en todas; las cargas a mano
   // viejas del navegador quedaban con el criterio anterior y pisaban data/coberturas.json
-  const LS = "agn_cob_manual_v2";
+  const LS = "agn_cob_manual_v3";
+  // 30/11/2026 (solo esta pagina; desde manana lo trae data/coberturas.json): soja ABR27 cerrada a 13,65
+  COB.forEach(c => { if(c.manual && c.id_manual === "M10"){ c.px_salida_usd = 13.65; delete c.abierta;
+    c.nota = "call soja CME abril 27, strike 478 - 3.000 tn, prima comprada a 7,40 y vendida a 13,65: ganancia USD 18.750 (30/11/2026)"; } });
   const man = (() => { try { return JSON.parse(localStorage.getItem(LS) || "{}"); } catch(e){ return {}; } })();
   const guardar = () => { try { localStorage.setItem(LS, JSON.stringify(man)); } catch(e){} };
 
@@ -11343,11 +11346,12 @@ document.addEventListener('click', (e) => {
     ["producto",     "Cultivo"],
     ["campana",      "Campaña"],
     ["tn",           "TN", 1],
-    // 05/11/2026 (Ezequiel): primero la venta (salida) y despues la recompra (entrada)
+    // 30/11/2026 (Ezequiel): primero la compra (entrada) y despues la venta (salida);
+    // el resultado sigue siendo venta - compra
+    ["pe",           "Precio de compra USD/tn", 1],
+    ["totE",         "Total compra USD", 1],
     ["ps",           "Precio venta USD/tn", 1, "salida"],
     ["totS",         "Total venta USD", 1],
-    ["pe",           "Precio de compra USD/tn", 1],
-    ["totE",         "Total recompra USD", 1],
     ["neto",         "Resultado USD", 1],
   ];
 
@@ -11407,8 +11411,8 @@ document.addEventListener('click', (e) => {
     t.querySelector("tfoot").innerHTML = `<tr class="pn-total">
       <td colspan="3">TOTAL (${COB.length} operaciones · ${nCerradas} con salida cargada)</td>
       <td class="num">${n0(sTn)}</td><td class="num"></td>
-      <td class="num">${nCerradas ? n0(sS) : "—"}</td><td class="num"></td>
-      <td class="num">${n0(sE)}</td>
+      <td class="num">${n0(sE)}</td><td class="num"></td>
+      <td class="num">${nCerradas ? n0(sS) : "—"}</td>
       <td class="num" style="color:${sN >= 0 ? "#7dd3a0" : "#fca5a5"}">${nCerradas ? n0(sN) : "—"}</td></tr>`;
     const card = (lbl, val, sub, col) => `<div style="background:#fff;border:1px solid var(--line);
         border-left:5px solid ${col};border-radius:11px;padding:12px 14px">
@@ -11417,7 +11421,7 @@ document.addEventListener('click', (e) => {
       <div style="font-size:11.5px;color:var(--muted)">${sub}</div></div>`;
     document.getElementById("cob-kpis").innerHTML =
       card("Toneladas cubiertas", n0(sTn) + " tn", `${COB.length} operación(es)`, "#12B074") +
-      card("Total recompra", "USD " + n0(sE), sTn ? `${n2(sE / sTn)} USD/tn promedio` : "", "#2b5fb3") +
+      card("Total compra", "USD " + n0(sE), sTn ? `${n2(sE / sTn)} USD/tn promedio` : "", "#2b5fb3") +
       card("Resultado", nCerradas ? "USD " + n0(sN) : "—",
            nCerradas ? `${nCerradas} de ${COB.length} con precio de salida` : "falta cargar el precio de salida",
            sN >= 0 ? "#1a7a3c" : "#b3372b");
