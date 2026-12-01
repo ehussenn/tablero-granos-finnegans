@@ -9770,6 +9770,9 @@ const PN_PROD_FALLBACK = {
 const PN_PROD_BY_CAMP = (PAYLOAD.produccion_camp && Object.keys(PAYLOAD.produccion_camp).length)
   ? PAYLOAD.produccion_camp : PN_PROD_FALLBACK;
 const PN_PROD_KEYS = new Set(["cosechado", "pendcos", "campoest"]);
+// 01/12/2026 (solo esta pagina; desde el proximo armado sale bien): la cebada 26/27 de la
+// extranet va en la misma fila que los contratos de Finnegans ("Grano CEBADA")
+(() => { const c = PN_PROD_BY_CAMP["CAMPAÑA 26-27"]; if(c && c["Grano Cebada"] && !c["Grano CEBADA"]){ c["Grano CEBADA"] = c["Grano Cebada"]; delete c["Grano Cebada"]; } })();
 let PN_SEL_CAMP = "";   // campaña seleccionada (para elegir la producción correcta)
 // Pendiente de entrega: SIEMPRE cantidad ajustada - entregada (regla del usuario;
 // el campo crudo del reporte no refleja ampliaciones/reducciones — caso maiz).
@@ -10607,8 +10610,14 @@ function pnRender(){
     // 2) Detalle (productos + semillas) — SOLO si la familia está expandida
     if(famExpanded){
       otros.forEach(prod => { body += pnRenderProdRow(prod, {indent:true}); });
-      // "SEMILLA X" (grano facturado): fila propia diferenciada dentro del cultivo
-      granoSem.forEach(prod => { body += pnRenderProdRow(prod, {indent:true, trStyle:'background:#fffbeb;border-left:3px solid #D68910'}); });
+      // "SEMILLA X" (grano facturado): fila propia diferenciada dentro del cultivo.
+      // 01/12/2026: con variedades, una sola fila (ver build.py)
+      const semJunta = semillas.length > 0 ? granoSem : [];
+      granoSem.filter(p => !semJunta.includes(p)).forEach(prod => { body += pnRenderProdRow(prod, {indent:true, trStyle:'background:#fffbeb;border-left:3px solid #D68910'}); });
+      semJunta.forEach(prod => {
+        const r = dataPorProd[prod];
+        PN_COLS.forEach(g => g.cols.forEach(c => { totSem[c.k] += (r[c.k] || 0); }));
+      });
       if(semillas.length > 0){
         const semExpanded = PN_SEM_EXPANDED.has(fam);
         let rowSem = `<tr class="pn-semilla-header" data-sem-fam="${escapeHtml(fam)}" style="cursor:pointer;background:#fff7ed">
@@ -10621,6 +10630,7 @@ function pnRender(){
         rowSem += "</tr>";
         body += rowSem;
         if(semExpanded){
+          semJunta.forEach(prod => { body += pnRenderProdRow(prod, {cls:'pn-semilla-child', indent:true, trStyle:'background:#fffbeb;border-left:3px solid #D68910'}); });
           semillas.forEach(prod => { body += pnRenderProdRow(prod, {cls:'pn-semilla-child', indent:true}); });
         }
       }
